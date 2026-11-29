@@ -44,12 +44,13 @@
   .template-actions .backup-actions .button{width:auto}
   .history-panel{margin-top:16px}
 }
-.category-spending-section{margin:22px 0 30px}
+.category-spending-section{margin:22px 0 30px;scroll-margin-top:24px;min-width:0}
 .category-spending-note{margin:-4px 0 12px;color:var(--muted);font-size:11px}
 .category-spending-content{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,1fr);gap:18px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 22px}
 .category-spending-list,.category-spending-chart{display:grid;align-content:start;gap:0}
 .category-spending-row{display:grid;grid-template-columns:minmax(0,1fr) auto 42px;gap:12px;align-items:center;padding:11px 2px;border-bottom:1px solid #f0f2ef;font-size:12px}
 .category-spending-row strong{font-size:12px}
+.category-spending-values{display:grid;justify-items:end;gap:3px;min-width:0}.category-spending-values strong{white-space:nowrap}.category-usd{font-size:10px;color:var(--muted);white-space:nowrap}
 .category-share{color:var(--muted);text-align:end;font-size:11px}
 .category-bar-row{display:grid;grid-template-columns:minmax(80px,120px) minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;font-size:11px;color:#68746d}
 .category-bar-track{height:12px;background:#eff3ef;border-radius:99px;overflow:hidden}

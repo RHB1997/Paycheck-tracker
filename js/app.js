@@ -98,12 +98,17 @@ function renderPaycheckHistory(paychecks) {
 
 function renderCategorySpending(paychecks) {
   const totals = new Map();
+  const customCategories = store.listCustomCategories();
   for (const paycheck of paychecks) for (const entry of paycheck.entries ?? []) {
     if (entry.kind !== 'expense' || !Number.isSafeInteger(entry.usdMinor)) continue;
-    const key = store.listCustomCategories().some((item) => item.id === entry.category)
+    const key = customCategories.some((item) => item.id === entry.category)
       ? entry.category : (CATEGORIES.includes(entry.category) ? entry.category : inferCategory(entry.note, 'expense'));
-    const current = totals.get(key) ?? { key, name: categoryName(key, entry.note), amount: 0 };
+    const current = totals.get(key) ?? { key, name: categoryName(key, entry.note), amount: 0, currencies: new Map() };
     current.amount += entry.usdMinor;
+    const code = entry.currencyCode ?? paycheck.currencyCode;
+    const digits = entry.fractionDigits ?? paycheck.fractionDigits;
+    const nativeKey = `${code}:${digits}`;
+    current.currencies.set(nativeKey, (current.currencies.get(nativeKey) ?? 0) + entry.amountMinor);
     totals.set(key, current);
   }
   const rows = [...totals.values()].sort((a, b) => b.amount - a.amount);
@@ -115,7 +120,7 @@ function renderCategorySpending(paychecks) {
   }
   const max = rows[0].amount || 1;
   host.innerHTML = `<div class="category-spending-list" role="list">${rows.map((row) =>
-    `<div class="category-spending-row" role="listitem"><span class="category-spending-name">${h(row.name)}</span><strong>${h(usdCash(row.amount))}</strong><span class="category-share">${total ? Math.round(row.amount / total * 100) : 0}%</span></div>`).join('')}</div><div class="category-spending-chart" role="img" aria-label="${h(t('categorySpendingChart'))}">${rows.map((row) =>
+    `<div class="category-spending-row" role="listitem"><span class="category-spending-name">${h(row.name)}</span><div class="category-spending-values">${[...row.currencies].map(([nativeKey, amount]) => { const [code, digits] = nativeKey.split(':'); return `<strong>${h(cash(amount, code, Number(digits)))}</strong>`; }).join('')}<span class="category-usd">${h(usdCash(row.amount))}</span></div><span class="category-share">${total ? Math.round(row.amount / total * 100) : 0}%</span></div>`).join('')}</div><div class="category-spending-chart" role="img" aria-label="${h(t('categorySpendingChart'))}">${rows.map((row) =>
     `<div class="category-bar-row"><span>${h(row.name)}</span><div class="category-bar-track"><i style="width:${Math.max(2, row.amount / max * 100)}%"></i></div></div>`).join('')}</div>`;
 }
 
