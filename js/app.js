@@ -4,7 +4,7 @@ import { sortEntries } from './entry-sort.js';
 import { renderPaycheckHistoryChart } from './paycheck-chart.js';
 import { createBackup, isBackupDue, parseBackup } from './backup.js';
 import { getUsdRateSnapshot, convertMinorToUsdMinor, convertRemainingToUsdMinor } from './exchange-rates.js';
-import { translate } from './i18n.js?v=category-spending-v3';
+import { translate } from './i18n.js?v=remaining-split-v1';
 import { defaultFractionDigitsForCurrency, formatDate, formatMoney, formatMoneyInput, parseAmountToMinorUnits, summarize } from './money.js';
 import { LocalStore } from './storage.js';
 
@@ -167,8 +167,8 @@ function render() {
   $('#add-entry').disabled = !paycheck;
   $('#activity-title').textContent = paycheck ? (paycheck.label || t('paycheckActivity')) : t('recentActivity');
   if (!paycheck) {
-    ['pay-total', 'expenses-total', 'savings-total', 'remaining-total'].forEach((id) => { $(`#${id}`).textContent = '—'; });
-    ['pay-usd', 'expenses-usd', 'savings-usd', 'remaining-usd'].forEach((id) => { $(`#${id}`).textContent = ''; });
+    ['pay-total', 'expenses-total', 'savings-total', 'remaining-total', 'overall-remaining-total'].forEach((id) => { $(`#${id}`).textContent = '—'; });
+    ['pay-usd', 'expenses-usd', 'savings-usd', 'remaining-usd', 'overall-remaining-usd'].forEach((id) => { $(`#${id}`).textContent = ''; });
     $('#pay-note').textContent = t('selectPaycheck');
     ['expenses-note', 'savings-note', 'remaining-note'].forEach((id) => { $(`#${id}`).textContent = t('fromSelected'); });
     $('#net-track-fill').style.width = '0%';
@@ -188,6 +188,18 @@ function render() {
   $('#expenses-usd').textContent = usdCash(expensesUsd);
   $('#savings-usd').textContent = usdCash(savingsUsd);
   $('#remaining-usd').textContent = usdCash(remainingUsd);
+  const remainingByCurrency = new Map();
+  const overallUsdParts = paychecks.map((item) => convertRemainingToUsdMinor(item, summarize(item, item.entries).remainingMinor));
+  for (const item of paychecks) {
+    const balance = summarize(item, item.entries).remainingMinor;
+    const key = `${item.currencyCode}:${item.fractionDigits}`;
+    remainingByCurrency.set(key, (remainingByCurrency.get(key) ?? 0) + balance);
+  }
+  $('#overall-remaining-total').textContent = [...remainingByCurrency].map(([key, amount]) => {
+    const [code, digits] = key.split(':');
+    return cash(amount, code, Number(digits));
+  }).join(' · ') || '—';
+  $('#overall-remaining-usd').textContent = overallUsdParts.some((value) => !Number.isSafeInteger(value)) ? t('usdUnavailable') : usdCash(overallUsdParts.reduce((sum, value) => sum + value, 0));
   $('#pay-note').textContent = t('paycheck');
   $('#expenses-note').textContent = `${expenseEntries.length} ${expenseEntries.length === 1 ? t('entry') : t('entries')}`;
   $('#savings-note').textContent = `${savingEntries.length} ${savingEntries.length === 1 ? t('entry') : t('entries')}`;

@@ -48,5 +48,12 @@ test('provides a category spending tab with adjacent totals and chart regions', 
   assert.match(html, /id="category-spending"/);
   assert.match(html, /id="category-spending-content"/);
   assert.match(html, /id="category-spending"[\s\S]*class="panel history-panel"/);
-  assert.match(html, /app\.js\?v=category-spending-v3/);
+  assert.match(html, /app\.js\?v=remaining-split-v1/);
+});
+
+test('shows separate individual and overall remaining summary values', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /data-i18n="remaining"[\s\S]*id="remaining-total"/);
+  assert.match(html, /data-i18n="overallRemaining"[\s\S]*id="overall-remaining-total"/);
+  assert.match(html, /id="overall-remaining-usd"/);
 });
