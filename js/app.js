@@ -96,6 +96,29 @@ function renderPaycheckHistory(paychecks) {
   });
 }
 
+function renderCategorySpending(paychecks) {
+  const totals = new Map();
+  for (const paycheck of paychecks) for (const entry of paycheck.entries ?? []) {
+    if (entry.kind !== 'expense' || !Number.isSafeInteger(entry.usdMinor)) continue;
+    const key = store.listCustomCategories().some((item) => item.id === entry.category)
+      ? entry.category : (CATEGORIES.includes(entry.category) ? entry.category : inferCategory(entry.note, 'expense'));
+    const current = totals.get(key) ?? { key, name: categoryName(key, entry.note), amount: 0 };
+    current.amount += entry.usdMinor;
+    totals.set(key, current);
+  }
+  const rows = [...totals.values()].sort((a, b) => b.amount - a.amount);
+  const total = rows.reduce((sum, row) => sum + row.amount, 0);
+  const host = $('#category-spending-content');
+  if (!rows.length) {
+    host.innerHTML = `<div class="category-spending-empty">${h(t('categorySpendingEmpty'))}</div>`;
+    return;
+  }
+  const max = rows[0].amount || 1;
+  host.innerHTML = `<div class="category-spending-list" role="list">${rows.map((row) =>
+    `<div class="category-spending-row" role="listitem"><span class="category-spending-name">${h(row.name)}</span><strong>${h(usdCash(row.amount))}</strong><span class="category-share">${total ? Math.round(row.amount / total * 100) : 0}%</span></div>`).join('')}</div><div class="category-spending-chart" role="img" aria-label="${h(t('categorySpendingChart'))}">${rows.map((row) =>
+    `<div class="category-bar-row"><span>${h(row.name)}</span><div class="category-bar-track"><i style="width:${Math.max(2, row.amount / max * 100)}%"></i></div></div>`).join('')}</div>`;
+}
+
 function setFormattedMoneyInput(input, fractionDigits) {
   const cursor = input.selectionStart ?? input.value.length;
   const prefix = input.value.slice(0, cursor).replace(/[٠-٩]/g, '0').replace(/[۰-۹]/g, '0');
@@ -116,6 +139,7 @@ function moneyPlaceholder(digits) { return digits === 0 ? '0' : `0.${'0'.repeat(
 function render() {
   const paychecks = store.listPaychecks();
   renderPaycheckHistory(paychecks);
+  renderCategorySpending(paychecks);
   if (!paychecks.some((item) => item.id === selectedId)) selectedId = paychecks[0]?.id ?? null;
   $('#paycheck-list').innerHTML = paychecks.length ? paychecks.map((item) => {
     const totals = summarize(item, item.entries);

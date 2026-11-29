@@ -30,13 +30,21 @@ test('exposes a labeled entry sort menu in the activity heading', async () => {
   assert.match(html, /activity-heading-actions[\s\S]*id="activity-sort"/);
 });
 
-test('keeps quick action IDs unique and includes the history and summary dashboard sections', async () => {
+test('follows the template flow: top actions, summary totals, account breakdowns, then history', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   for (const id of ['add-paycheck', 'add-entry', 'export-backup', 'import-backup', 'paycheck-history-chart', 'summary-section-title']) {
     assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) ?? []).length, 1, `Expected exactly one #${id}`);
   }
-  assert.match(html, /class="template-top"[\s\S]*class="panel history-panel"/);
+  assert.match(html, /class="template-top"[\s\S]*class="summary-section"[\s\S]*class="content-grid"[\s\S]*class="panel history-panel"/);
   assert.match(html, /class="quick-action-buttons"[\s\S]*id="add-paycheck"[\s\S]*id="add-entry"/);
   assert.match(html, /data-i18n="summaryTotals"/);
   assert.match(html, /data-i18n="accountBreakdowns"/);
+  assert.doesNotMatch(html, /template-actions panel/);
+});
+
+test('provides a category spending tab with adjacent totals and chart regions', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /href="#category-spending"/);
+  assert.match(html, /id="category-spending"/);
+  assert.match(html, /id="category-spending-content"/);
 });

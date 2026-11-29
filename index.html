@@ -25,6 +25,9 @@
           <a class="nav-link" href="#paychecks">
             <span class="nav-icon" aria-hidden="true">▤</span><span data-i18n="paychecksNav">Paychecks</span>
           </a>
+          <a class="nav-link" href="#category-spending">
+            <span class="nav-icon" aria-hidden="true">◔</span><span data-i18n="categorySpendingTab">Categories</span>
+          </a>
         </nav>
         <div class="sidebar-bottom">
           <div class="privacy-card">
@@ -45,16 +48,15 @@
           <div><p class="eyebrow" id="today-label" data-i18n="yourFinances">YOUR FINANCES</p><h1 data-i18n="heading">Your money, in perspective.</h1><p class="heading-copy" data-i18n="headingCopy">A clear view of every paycheck and where it goes.</p></div>
         </section>
 
-        <section class="template-top">
-          <aside class="template-actions panel">
-            <div class="panel-heading"><div><p class="eyebrow" data-i18n="yourMoney">YOUR MONEY</p><h2 data-i18n="quickActions">Quick actions</h2></div></div>
+        <section class="template-top" aria-labelledby="quick-actions-title">
+          <div class="template-actions">
+            <div class="template-actions-heading"><p class="eyebrow" data-i18n="yourMoney">YOUR MONEY</p><h2 id="quick-actions-title" data-i18n="quickActions">Quick actions</h2></div>
             <div class="quick-action-buttons"><button class="button button-primary" id="add-paycheck"><span aria-hidden="true">＋</span><span data-i18n="addPaycheck">Add paycheck</span></button><button class="button button-secondary" id="add-entry" disabled><span aria-hidden="true">＋</span><span data-i18n="addEntry">Add entry</span></button></div>
             <section class="backup-tools" aria-label="Data backup">
               <div class="backup-reminder" id="backup-reminder" hidden><span data-i18n="backupReminder">Protect your data with a backup. We recommend making one every 30 days.</span><button class="text-button" id="reminder-backup" type="button" data-i18n="backupExport">Download backup</button></div>
               <div class="backup-actions"><button class="button button-secondary" id="export-backup" type="button" data-i18n="backupExport">Download backup</button><button class="button button-secondary" id="import-backup" type="button" data-i18n="backupRestore">Restore backup</button><input id="backup-file" type="file" accept="application/json,.json" hidden><span id="backup-status" role="status" aria-live="polite"></span></div>
             </section>
-          </aside>
-          <article class="panel history-panel"><div class="panel-heading"><div><p class="eyebrow" data-i18n="yourFinances">YOUR FINANCES</p><h2 data-i18n="paycheckHistory">Paycheck history</h2></div></div><div id="paycheck-history-chart" class="paycheck-history-chart"></div></article>
+          </div>
         </section>
 
         <section class="summary-section" aria-labelledby="summary-section-title">
@@ -84,6 +86,14 @@
             <p id="category-drop-status" class="visually-hidden" aria-live="polite"></p>
             <div id="activity-list" class="activity-list"></div>
           </article>
+        </section>
+
+        <article class="panel history-panel"><div class="panel-heading"><div><p class="eyebrow" data-i18n="yourFinances">YOUR FINANCES</p><h2 data-i18n="paycheckHistory">Paycheck history</h2></div></div><div id="paycheck-history-chart" class="paycheck-history-chart"></div></article>
+
+        <section class="category-spending-section" id="category-spending" aria-labelledby="category-spending-title">
+          <div class="dashboard-section-heading"><p class="eyebrow" data-i18n="yourFinances">YOUR FINANCES</p><h2 id="category-spending-title" data-i18n="categorySpendingTitle">Spending by category</h2></div>
+          <p class="category-spending-note" data-i18n="categorySpendingNote">All paychecks · saved USD equivalents</p>
+          <div id="category-spending-content" class="category-spending-content"></div>
         </section>
 
         <footer class="page-footer"><span data-i18n="footerKind">Made for a little more peace of mind.</span><span><i class="footer-dot"></i><span data-i18n="footerPrivacy">Your financial data stays in this browser.</span></span><span class="rate-note" data-i18n="rateNote">Exchange rates update daily. Each record keeps the rate used when it was saved.</span><a class="rate-attribution" href="https://frankfurter.dev" target="_blank" rel="noopener noreferrer" data-i18n="rateAttribution">Exchange rates by Frankfurter</a></footer>
