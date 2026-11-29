@@ -34,7 +34,8 @@
   .summary-card-dark .net-track{background:#e8eee9}
   .summary-card-dark .net-track span{background:#5d9a79}
   .history-panel{margin-top:22px}
-  .paycheck-history-chart{min-height:195px;padding:0 25px 18px}
+  .paycheck-history-chart{min-height:195px;padding:0 25px 18px;justify-content:center}
+  .history-chart-svg{max-width:1200px}
   .history-chart-empty{min-height:165px}
 }
 @media(max-width:850px){

@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#f5f6f2">
     <meta name="description" content="Track paychecks, expenses, and savings privately in your browser. English and Arabic supported.">
     <title>Paycheck — money, in perspective</title>
-    <link rel="stylesheet" href="styles.css?v=net-worth-template-v2">
-    <link rel="stylesheet" href="rtl.css?v=net-worth-template-v2">
-    <script type="module" src="js/app.js?v=net-worth-template-v2"></script>
+    <link rel="stylesheet" href="styles.css?v=category-spending-v3">
+    <link rel="stylesheet" href="rtl.css?v=category-spending-v3">
+    <script type="module" src="js/app.js?v=category-spending-v3"></script>
   </head>
   <body>
     <div class="app-shell">
@@ -88,13 +88,13 @@
           </article>
         </section>
 
-        <article class="panel history-panel"><div class="panel-heading"><div><p class="eyebrow" data-i18n="yourFinances">YOUR FINANCES</p><h2 data-i18n="paycheckHistory">Paycheck history</h2></div></div><div id="paycheck-history-chart" class="paycheck-history-chart"></div></article>
-
         <section class="category-spending-section" id="category-spending" aria-labelledby="category-spending-title">
           <div class="dashboard-section-heading"><p class="eyebrow" data-i18n="yourFinances">YOUR FINANCES</p><h2 id="category-spending-title" data-i18n="categorySpendingTitle">Spending by category</h2></div>
           <p class="category-spending-note" data-i18n="categorySpendingNote">All paychecks · saved USD equivalents</p>
           <div id="category-spending-content" class="category-spending-content"></div>
         </section>
+
+        <article class="panel history-panel"><div class="panel-heading"><div><p class="eyebrow" data-i18n="yourFinances">YOUR FINANCES</p><h2 data-i18n="paycheckHistory">Paycheck history</h2></div></div><div id="paycheck-history-chart" class="paycheck-history-chart"></div></article>
 
         <footer class="page-footer"><span data-i18n="footerKind">Made for a little more peace of mind.</span><span><i class="footer-dot"></i><span data-i18n="footerPrivacy">Your financial data stays in this browser.</span></span><span class="rate-note" data-i18n="rateNote">Exchange rates update daily. Each record keeps the rate used when it was saved.</span><a class="rate-attribution" href="https://frankfurter.dev" target="_blank" rel="noopener noreferrer" data-i18n="rateAttribution">Exchange rates by Frankfurter</a></footer>
       </main>

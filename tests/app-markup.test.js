@@ -47,4 +47,6 @@ test('provides a category spending tab with adjacent totals and chart regions', 
   assert.match(html, /href="#category-spending"/);
   assert.match(html, /id="category-spending"/);
   assert.match(html, /id="category-spending-content"/);
+  assert.match(html, /id="category-spending"[\s\S]*class="panel history-panel"/);
+  assert.match(html, /app\.js\?v=category-spending-v3/);
 });
