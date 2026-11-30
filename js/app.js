@@ -4,7 +4,7 @@ import { sortEntries } from './entry-sort.js';
 import { renderPaycheckHistoryChart } from './paycheck-chart.js';
 import { createBackup, isBackupDue, parseBackup } from './backup.js';
 import { getUsdRateSnapshot, convertMinorToUsdMinor, convertRemainingToUsdMinor } from './exchange-rates.js';
-import { translate } from './i18n.js?v=category-picker-v1';
+import { translate } from './i18n.js?v=category-wheel-v1';
 import { defaultFractionDigitsForCurrency, formatDate, formatMoney, formatMoneyInput, parseAmountToMinorUnits, summarize } from './money.js';
 import { LocalStore } from './storage.js';
 
@@ -22,6 +22,7 @@ let editingEntryId = null;
 let pendingDelete = null;
 let dragState = null;
 let categoryPickerEntryId = null;
+let categoryPickerValue = null;
 let entrySort = 'date-desc';
 
 function t(key, values) { return translate(language, key, values); }
@@ -62,12 +63,27 @@ function openCategoryPicker(entryId) {
   if (!entry) return;
   categoryPickerEntryId = entryId;
   const options = [...CATEGORIES.filter((key) => key !== 'savings').map((key) => ({ id: key, name: t(`category.${key}`) })), ...store.listCustomCategories()];
-  const select = $('#category-picker-select');
-  select.replaceChildren(...options.map(({ id, name }) => new Option(name, id)));
-  select.value = options.some(({ id }) => id === entry.category) ? entry.category : inferCategory(entry.note, 'expense');
+  const wheel = $('#category-picker-options');
+  categoryPickerValue = options.some(({ id }) => id === entry.category) ? entry.category : inferCategory(entry.note, 'expense');
+  wheel.innerHTML = options.map(({ id, name }) => `<button type="button" class="wheel-option${id === categoryPickerValue ? ' is-selected' : ''}" role="option" aria-selected="${id === categoryPickerValue}" data-wheel-category="${h(id)}">${h(name)}</button>`).join('');
   $('#category-picker-error').textContent = '';
   $('#category-picker-dialog').showModal();
-  setTimeout(() => { try { select.showPicker?.(); } catch { select.focus(); } }, 80);
+  requestAnimationFrame(() => wheel.querySelector('.is-selected')?.scrollIntoView({ block: 'center' }));
+}
+function selectWheelCategory(option) {
+  categoryPickerValue = option.dataset.wheelCategory;
+  $('#category-picker-options').querySelectorAll('.wheel-option').forEach((item) => {
+    const selected = item === option;
+    item.classList.toggle('is-selected', selected);
+    item.setAttribute('aria-selected', String(selected));
+  });
+}
+function syncWheelSelection() {
+  const wheel = $('#category-picker-options');
+  const center = wheel.getBoundingClientRect().top + wheel.clientHeight / 2;
+  const option = [...wheel.querySelectorAll('.wheel-option')].sort((a, b) =>
+    Math.abs(a.getBoundingClientRect().top + a.offsetHeight / 2 - center) - Math.abs(b.getBoundingClientRect().top + b.offsetHeight / 2 - center))[0];
+  if (option) selectWheelCategory(option);
 }
 function translateError(error) {
   if (error.code) return t(error.code, error.values);
@@ -418,12 +434,15 @@ $('#paycheck-list').addEventListener('keydown', (event) => {
 });
 $('#activity-list').addEventListener('click', (event) => { const button = event.target.closest('[data-menu]'); if (button) menuFor(button); });
 $('#activity-sort').addEventListener('change', (event) => { entrySort = event.currentTarget.value; render(); });
+$('#category-picker-options').addEventListener('click', (event) => { const option = event.target.closest('[data-wheel-category]'); if (option) selectWheelCategory(option); });
+let wheelScrollTimer;
+$('#category-picker-options').addEventListener('scroll', () => { clearTimeout(wheelScrollTimer); wheelScrollTimer = setTimeout(syncWheelSelection, 90); });
 $('#category-picker-form').addEventListener('submit', (event) => {
   event.preventDefault();
   if (categoryPickerEntryId == null) return;
   const paycheck = store.getPaycheck(selectedId);
   const entry = store.listEntries(selectedId).find((item) => item.id === categoryPickerEntryId);
-  const category = $('#category-picker-select').value;
+  const category = categoryPickerValue;
   if (!paycheck || !entry || !category) return;
   store.saveEntry(paycheck.id, categoryOverridePatch(entry, category));
   categoryPickerEntryId = null;

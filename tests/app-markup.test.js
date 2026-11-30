@@ -48,7 +48,7 @@ test('provides a category spending tab with adjacent totals and chart regions', 
   assert.match(html, /id="category-spending"/);
   assert.match(html, /id="category-spending-content"/);
   assert.match(html, /id="category-spending"[\s\S]*class="panel history-panel"/);
-  assert.match(html, /app\.js\?v=category-picker-v1/);
+  assert.match(html, /app\.js\?v=category-wheel-v1/);
 });
 
 test('shows separate individual and overall remaining summary values', async () => {
@@ -61,6 +61,6 @@ test('shows separate individual and overall remaining summary values', async () 
 test('includes a mobile long-press category picker dialog', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /id="category-picker-dialog"/);
-  assert.match(html, /id="category-picker-select"/);
+  assert.match(html, /id="category-picker-options"[^>]*role="listbox"/);
   assert.match(html, /id="category-picker-form"/);
 });
