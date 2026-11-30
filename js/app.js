@@ -4,7 +4,7 @@ import { sortEntries } from './entry-sort.js';
 import { renderPaycheckHistoryChart } from './paycheck-chart.js';
 import { createBackup, isBackupDue, parseBackup } from './backup.js';
 import { getUsdRateSnapshot, convertMinorToUsdMinor, convertRemainingToUsdMinor } from './exchange-rates.js';
-import { translate } from './i18n.js?v=remaining-split-v1';
+import { translate } from './i18n.js?v=category-picker-v1';
 import { defaultFractionDigitsForCurrency, formatDate, formatMoney, formatMoneyInput, parseAmountToMinorUnits, summarize } from './money.js';
 import { LocalStore } from './storage.js';
 
@@ -21,6 +21,7 @@ let editingPaycheckId = null;
 let editingEntryId = null;
 let pendingDelete = null;
 let dragState = null;
+let categoryPickerEntryId = null;
 let entrySort = 'date-desc';
 
 function t(key, values) { return translate(language, key, values); }
@@ -55,6 +56,18 @@ function renderCustomCategoryList() {
   $('#custom-category-list').innerHTML = categories.length ? categories.map((item) =>
     `<li><span>${h(item.name)}</span><button type="button" class="button button-secondary" data-remove-category="${h(item.id)}">${h(t('deleteCategory'))}</button></li>`).join('')
     : `<li class="custom-category-empty">${h(t('noCustomCategories'))}</li>`;
+}
+function openCategoryPicker(entryId) {
+  const entry = store.listEntries(selectedId).find((item) => item.id === entryId);
+  if (!entry) return;
+  categoryPickerEntryId = entryId;
+  const options = [...CATEGORIES.filter((key) => key !== 'savings').map((key) => ({ id: key, name: t(`category.${key}`) })), ...store.listCustomCategories()];
+  const select = $('#category-picker-select');
+  select.replaceChildren(...options.map(({ id, name }) => new Option(name, id)));
+  select.value = options.some(({ id }) => id === entry.category) ? entry.category : inferCategory(entry.note, 'expense');
+  $('#category-picker-error').textContent = '';
+  $('#category-picker-dialog').showModal();
+  setTimeout(() => { try { select.showPicker?.(); } catch { select.focus(); } }, 80);
 }
 function translateError(error) {
   if (error.code) return t(error.code, error.values);
@@ -405,6 +418,19 @@ $('#paycheck-list').addEventListener('keydown', (event) => {
 });
 $('#activity-list').addEventListener('click', (event) => { const button = event.target.closest('[data-menu]'); if (button) menuFor(button); });
 $('#activity-sort').addEventListener('change', (event) => { entrySort = event.currentTarget.value; render(); });
+$('#category-picker-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (categoryPickerEntryId == null) return;
+  const paycheck = store.getPaycheck(selectedId);
+  const entry = store.listEntries(selectedId).find((item) => item.id === categoryPickerEntryId);
+  const category = $('#category-picker-select').value;
+  if (!paycheck || !entry || !category) return;
+  store.saveEntry(paycheck.id, categoryOverridePatch(entry, category));
+  categoryPickerEntryId = null;
+  $('#category-picker-dialog').close();
+  $('#category-drop-status').textContent = t('categoryDropDone', { category: categoryName(category) });
+  render();
+});
 $('#activity-list').addEventListener('pointerdown', (event) => {
   const handle = event.target.closest('[data-drag-entry]');
   if (!handle || event.button !== 0) return;
@@ -414,6 +440,11 @@ $('#activity-list').addEventListener('pointerdown', (event) => {
   dragState = candidate;
   candidate.timer = setTimeout(() => {
     if (dragState !== candidate) return;
+    if (matchMedia('(pointer: coarse), (max-width: 650px)').matches) {
+      dragState = null;
+      openCategoryPicker(candidate.entryId);
+      return;
+    }
     candidate.dragging = true;
     candidate.row.classList.add('is-dragging');
     candidate.handle.setAttribute('aria-grabbed', 'true');

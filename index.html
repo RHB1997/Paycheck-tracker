@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#f5f6f2">
     <meta name="description" content="Track paychecks, expenses, and savings privately in your browser. English and Arabic supported.">
     <title>Paycheck — money, in perspective</title>
-    <link rel="stylesheet" href="styles.css?v=remaining-split-v1">
-    <link rel="stylesheet" href="rtl.css?v=remaining-split-v1">
-    <script type="module" src="js/app.js?v=remaining-split-v1"></script>
+    <link rel="stylesheet" href="styles.css?v=category-picker-v1">
+    <link rel="stylesheet" href="rtl.css?v=category-picker-v1">
+    <script type="module" src="js/app.js?v=category-picker-v1"></script>
   </head>
   <body>
     <div class="app-shell">
@@ -135,6 +135,15 @@
         <div class="dialog-actions"><button class="button button-secondary" type="button" data-close="categories-dialog" data-i18n="done">Done</button><button class="button button-primary" type="submit" data-i18n="addCategory">Add category</button></div>
         <ul id="custom-category-list" class="custom-category-list"></ul>
         <p class="form-hint" data-i18n="deleteCategoryHelp">Removing a category keeps its expenses and returns them to automatic grouping.</p>
+      </form>
+    </dialog>
+
+    <dialog id="category-picker-dialog" class="form-dialog category-picker-dialog">
+      <form id="category-picker-form" method="dialog">
+        <div class="dialog-heading"><div><p class="eyebrow" data-i18n="categoryOverride">CATEGORY</p><h2 data-i18n="pickCategory">Choose a category</h2></div><button class="icon-button" type="button" data-close="category-picker-dialog" data-i18n-aria-label="close" aria-label="Close">×</button></div>
+        <label><span data-i18n="category">Category</span><select id="category-picker-select" name="category"></select></label>
+        <p class="form-error" id="category-picker-error" role="alert"></p>
+        <div class="dialog-actions"><button class="button button-secondary" type="button" data-close="category-picker-dialog" data-i18n="cancel">Cancel</button><button class="button button-primary" type="submit" data-i18n="moveCategory">Move expense</button></div>
       </form>
     </dialog>
 

@@ -58,3 +58,5 @@
 .category-bar-track i{display:block;height:100%;background:#4e8b70;border-radius:inherit}
 .category-spending-empty{grid-column:1/-1;padding:27px 8px;text-align:center;color:var(--muted);font-size:12px}
 @media(max-width:700px){.category-spending-content{grid-template-columns:1fr;padding:14px}.category-spending-chart{border-top:1px solid var(--line);padding-top:8px}.category-bar-row{grid-template-columns:minmax(75px,110px) minmax(0,1fr)}}
+.category-picker-dialog{max-height:80dvh;overflow:auto}
+@media(max-width:650px){.category-picker-dialog{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:82dvh;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom);}.category-picker-dialog form{padding:22px 18px 16px}.category-picker-dialog select{min-height:56px;font-size:16px;padding:14px;border-radius:12px}}
