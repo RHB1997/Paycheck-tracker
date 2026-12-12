@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#f5f6f2">
     <meta name="description" content="Track paychecks, expenses, and savings privately in your browser. English and Arabic supported.">
     <title>Paycheck — money, in perspective</title>
-    <link rel="stylesheet" href="styles.css?v=category-wheel-v1">
-    <link rel="stylesheet" href="rtl.css?v=category-wheel-v1">
-    <script type="module" src="js/app.js?v=category-wheel-v1"></script>
+    <link rel="stylesheet" href="styles.css?v=category-scope-v1">
+    <link rel="stylesheet" href="rtl.css?v=category-scope-v1">
+    <script type="module" src="js/app.js?v=category-scope-v1"></script>
   </head>
   <body>
     <div class="app-shell">
@@ -91,7 +91,8 @@
 
         <section class="category-spending-section" id="category-spending" aria-labelledby="category-spending-title">
           <div class="dashboard-section-heading"><p class="eyebrow" data-i18n="yourFinances">YOUR FINANCES</p><h2 id="category-spending-title" data-i18n="categorySpendingTitle">Spending by category</h2></div>
-          <p class="category-spending-note" data-i18n="categorySpendingNote">All paychecks · saved USD equivalents</p>
+          <div class="category-scope" role="group" aria-label="Spending scope"><button type="button" data-category-scope="all" aria-pressed="true" data-i18n="allPaychecks">All paychecks</button><button type="button" data-category-scope="selected" aria-pressed="false" data-i18n="selectedPaycheck">Selected paycheck</button></div>
+          <p class="category-spending-note" id="category-spending-note"></p>
           <div id="category-spending-content" class="category-spending-content"></div>
         </section>
 

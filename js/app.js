@@ -4,7 +4,7 @@ import { sortEntries } from './entry-sort.js';
 import { renderPaycheckHistoryChart } from './paycheck-chart.js';
 import { createBackup, isBackupDue, parseBackup } from './backup.js';
 import { getUsdRateSnapshot, convertMinorToUsdMinor, convertRemainingToUsdMinor } from './exchange-rates.js';
-import { translate } from './i18n.js?v=category-wheel-v1';
+import { translate } from './i18n.js?v=category-scope-v1';
 import { defaultFractionDigitsForCurrency, formatDate, formatMoney, formatMoneyInput, parseAmountToMinorUnits, summarize } from './money.js';
 import { LocalStore } from './storage.js';
 
@@ -24,6 +24,7 @@ let dragState = null;
 let categoryPickerEntryId = null;
 let categoryPickerValue = null;
 let entrySort = 'date-desc';
+let categorySpendingScope = 'all';
 
 function t(key, values) { return translate(language, key, values); }
 function locale() { return language === 'ar' ? 'ar-IQ' : 'en-US'; }
@@ -128,7 +129,11 @@ function renderPaycheckHistory(paychecks) {
 function renderCategorySpending(paychecks) {
   const totals = new Map();
   const customCategories = store.listCustomCategories();
-  for (const paycheck of paychecks) for (const entry of paycheck.entries ?? []) {
+  const selectedPaycheck = paychecks.find((item) => item.id === selectedId);
+  const sourcePaychecks = categorySpendingScope === 'selected' ? (selectedPaycheck ? [selectedPaycheck] : []) : paychecks;
+  $('#category-spending-note').textContent = t(categorySpendingScope === 'selected' ? 'selectedCategoryNote' : 'overallCategoryNote');
+  document.querySelectorAll('[data-category-scope]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.categoryScope === categorySpendingScope)));
+  for (const paycheck of sourcePaychecks) for (const entry of paycheck.entries ?? []) {
     if (entry.kind !== 'expense' || !Number.isSafeInteger(entry.usdMinor)) continue;
     const key = customCategories.some((item) => item.id === entry.category)
       ? entry.category : (CATEGORIES.includes(entry.category) ? entry.category : inferCategory(entry.note, 'expense'));
@@ -144,7 +149,7 @@ function renderCategorySpending(paychecks) {
   const total = rows.reduce((sum, row) => sum + row.amount, 0);
   const host = $('#category-spending-content');
   if (!rows.length) {
-    host.innerHTML = `<div class="category-spending-empty">${h(t('categorySpendingEmpty'))}</div>`;
+    host.innerHTML = `<div class="category-spending-empty">${h(categorySpendingScope === 'selected' && !selectedPaycheck ? t('categorySelectPaycheck') : t('categorySpendingEmpty'))}</div>`;
     return;
   }
   const max = rows[0].amount || 1;
@@ -173,8 +178,8 @@ function moneyPlaceholder(digits) { return digits === 0 ? '0' : `0.${'0'.repeat(
 function render() {
   const paychecks = store.listPaychecks();
   renderPaycheckHistory(paychecks);
-  renderCategorySpending(paychecks);
   if (!paychecks.some((item) => item.id === selectedId)) selectedId = paychecks[0]?.id ?? null;
+  renderCategorySpending(paychecks);
   $('#paycheck-list').innerHTML = paychecks.length ? paychecks.map((item) => {
     const totals = summarize(item, item.entries);
     const name = item.label || t('paycheck');
@@ -434,6 +439,7 @@ $('#paycheck-list').addEventListener('keydown', (event) => {
 });
 $('#activity-list').addEventListener('click', (event) => { const button = event.target.closest('[data-menu]'); if (button) menuFor(button); });
 $('#activity-sort').addEventListener('change', (event) => { entrySort = event.currentTarget.value; render(); });
+document.querySelectorAll('[data-category-scope]').forEach((button) => button.addEventListener('click', () => { categorySpendingScope = button.dataset.categoryScope; renderCategorySpending(store.listPaychecks()); }));
 $('#category-picker-options').addEventListener('click', (event) => { const option = event.target.closest('[data-wheel-category]'); if (option) selectWheelCategory(option); });
 let wheelScrollTimer;
 $('#category-picker-options').addEventListener('scroll', () => { clearTimeout(wheelScrollTimer); wheelScrollTimer = setTimeout(syncWheelSelection, 90); });
