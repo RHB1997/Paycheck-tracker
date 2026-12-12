@@ -4,7 +4,7 @@ import { sortEntries } from './entry-sort.js';
 import { renderPaycheckHistoryChart } from './paycheck-chart.js';
 import { createBackup, isBackupDue, parseBackup } from './backup.js';
 import { getUsdRateSnapshot, convertMinorToUsdMinor, convertRemainingToUsdMinor } from './exchange-rates.js';
-import { translate } from './i18n.js?v=category-scope-v1';
+import { translate } from './i18n.js?v=cleanup-review-v1';
 import { defaultFractionDigitsForCurrency, formatDate, formatMoney, formatMoneyInput, parseAmountToMinorUnits, summarize } from './money.js';
 import { LocalStore } from './storage.js';
 
@@ -25,6 +25,7 @@ let categoryPickerEntryId = null;
 let categoryPickerValue = null;
 let entrySort = 'date-desc';
 let categorySpendingScope = 'all';
+let customCategoryNames = new Map();
 
 function t(key, values) { return translate(language, key, values); }
 function locale() { return language === 'ar' ? 'ar-IQ' : 'en-US'; }
@@ -42,10 +43,21 @@ function recordUsdLabel(record) {
   return t('usdApprox', { amount, date: asOf ? formatDate(asOf, locale()) : '—' });
 }
 function categoryName(category, text = '', kind = 'expense') {
-  const custom = store.listCustomCategories().find((item) => item.id === category);
-  if (custom) return custom.name;
+  if (customCategoryNames.has(category)) return customCategoryNames.get(category);
   const key = CATEGORIES.includes(category) ? category : inferCategory(text || category, kind);
   return t(`category.${key}`);
+}
+function expenseCategoryOptions(customCategories = store.listCustomCategories()) {
+  return [...CATEGORIES.filter((key) => key !== 'savings').map((id) => ({ id, name: t(`category.${id}`) })), ...customCategories];
+}
+function moveExpenseToCategory(paycheckId, entryId, category) {
+  const paycheck = store.getPaycheck(paycheckId);
+  const entry = paycheck?.entries?.find((item) => item.id === entryId);
+  if (!paycheck || !entry || !category) return false;
+  store.saveEntry(paycheck.id, categoryOverridePatch(entry, category));
+  $('#category-drop-status').textContent = t('categoryDropDone', { category: categoryName(category) });
+  render();
+  return true;
 }
 function refreshCustomCategoryOptions() {
   const select = $('#entry-form').elements.categoryOverride;
@@ -63,11 +75,10 @@ function openCategoryPicker(entryId) {
   const entry = store.listEntries(selectedId).find((item) => item.id === entryId);
   if (!entry) return;
   categoryPickerEntryId = entryId;
-  const options = [...CATEGORIES.filter((key) => key !== 'savings').map((key) => ({ id: key, name: t(`category.${key}`) })), ...store.listCustomCategories()];
+  const options = expenseCategoryOptions();
   const wheel = $('#category-picker-options');
   categoryPickerValue = options.some(({ id }) => id === entry.category) ? entry.category : inferCategory(entry.note, 'expense');
   wheel.innerHTML = options.map(({ id, name }) => `<button type="button" class="wheel-option${id === categoryPickerValue ? ' is-selected' : ''}" role="option" aria-selected="${id === categoryPickerValue}" data-wheel-category="${h(id)}">${h(name)}</button>`).join('');
-  $('#category-picker-error').textContent = '';
   $('#category-picker-dialog').showModal();
   requestAnimationFrame(() => wheel.querySelector('.is-selected')?.scrollIntoView({ block: 'center' }));
 }
@@ -128,14 +139,13 @@ function renderPaycheckHistory(paychecks) {
 
 function renderCategorySpending(paychecks) {
   const totals = new Map();
-  const customCategories = store.listCustomCategories();
   const selectedPaycheck = paychecks.find((item) => item.id === selectedId);
   const sourcePaychecks = categorySpendingScope === 'selected' ? (selectedPaycheck ? [selectedPaycheck] : []) : paychecks;
   $('#category-spending-note').textContent = t(categorySpendingScope === 'selected' ? 'selectedCategoryNote' : 'overallCategoryNote');
   document.querySelectorAll('[data-category-scope]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.categoryScope === categorySpendingScope)));
   for (const paycheck of sourcePaychecks) for (const entry of paycheck.entries ?? []) {
     if (entry.kind !== 'expense' || !Number.isSafeInteger(entry.usdMinor)) continue;
-    const key = customCategories.some((item) => item.id === entry.category)
+    const key = customCategoryNames.has(entry.category)
       ? entry.category : (CATEGORIES.includes(entry.category) ? entry.category : inferCategory(entry.note, 'expense'));
     const current = totals.get(key) ?? { key, name: categoryName(key, entry.note), amount: 0, currencies: new Map() };
     current.amount += entry.usdMinor;
@@ -177,11 +187,14 @@ function moneyPlaceholder(digits) { return digits === 0 ? '0' : `0.${'0'.repeat(
 
 function render() {
   const paychecks = store.listPaychecks();
+  const customCategories = store.listCustomCategories();
+  customCategoryNames = new Map(customCategories.map(({ id, name }) => [id, name]));
+  const paycheckTotals = new Map(paychecks.map((item) => [item.id, summarize(item, item.entries)]));
   renderPaycheckHistory(paychecks);
   if (!paychecks.some((item) => item.id === selectedId)) selectedId = paychecks[0]?.id ?? null;
   renderCategorySpending(paychecks);
   $('#paycheck-list').innerHTML = paychecks.length ? paychecks.map((item) => {
-    const totals = summarize(item, item.entries);
+    const totals = paycheckTotals.get(item.id);
     const name = item.label || t('paycheck');
     return `<div class="paycheck-row ${item.id === selectedId ? 'selected' : ''}" data-select-paycheck="${item.id}" tabindex="0" role="button" aria-label="${h(name)}, ${paycheckCash(totals.payMinor, item)}">
       <span class="paycheck-symbol" aria-hidden="true">▤</span><div class="paycheck-info"><div class="paycheck-name">${h(name)}</div><div class="paycheck-date">${formatDate(item.payDate, locale())}</div></div>
@@ -192,10 +205,10 @@ function render() {
   const paycheck = store.getPaycheck(selectedId);
   const entries = paycheck ? store.listEntries(paycheck.id) : [];
   const displayEntries = sortEntries(entries, entrySort, (item) => categoryName(item.category, item.note, item.kind));
-  const totals = paycheck ? summarize(paycheck, entries) : null;
+  const totals = paycheck ? paycheckTotals.get(paycheck.id) : null;
   $('#backup-reminder').hidden = !isBackupDue(store.read().lastBackupAt);
   $('#category-drop-help').hidden = !paycheck;
-  const dropCategories = [...CATEGORIES.filter((category) => category !== 'savings').map((id) => ({ id, name: t(`category.${id}`) })), ...store.listCustomCategories()];
+  const dropCategories = expenseCategoryOptions(customCategories);
   $('#category-drop-zones').innerHTML = paycheck ? dropCategories.map(({ id, name }) =>
     `<span class="category-drop-zone" data-drop-category="${h(id)}" aria-label="${h(name)}" title="${h(name)}">${h(name)}</span>`).join('') : '';
   $('#add-entry').disabled = !paycheck;
@@ -223,9 +236,9 @@ function render() {
   $('#savings-usd').textContent = usdCash(savingsUsd);
   $('#remaining-usd').textContent = usdCash(remainingUsd);
   const remainingByCurrency = new Map();
-  const overallUsdParts = paychecks.map((item) => convertRemainingToUsdMinor(item, summarize(item, item.entries).remainingMinor));
+  const overallUsdParts = paychecks.map((item) => convertRemainingToUsdMinor(item, paycheckTotals.get(item.id).remainingMinor));
   for (const item of paychecks) {
-    const balance = summarize(item, item.entries).remainingMinor;
+    const balance = paycheckTotals.get(item.id).remainingMinor;
     const key = `${item.currencyCode}:${item.fractionDigits}`;
     remainingByCurrency.set(key, (remainingByCurrency.get(key) ?? 0) + balance);
   }
@@ -285,7 +298,7 @@ function openPaycheck(item = null) {
 function updateCategoryPreview() {
   const kind = $('#entry-form').elements.kind.value;
   const override = $('#entry-form').elements.categoryOverride.value;
-  const resolved = resolveEntryCategory($('#entry-form').elements.note.value, kind, override, store.listCustomCategories().map((item) => item.id));
+  const resolved = resolveEntryCategory($('#entry-form').elements.note.value, kind, override, [...customCategoryNames.keys()]);
   $('#category-preview').textContent = categoryName(resolved.category);
   $('#category-preview-label').textContent = t(resolved.categorySource === 'manual' ? 'categorySelected' : 'categorySuggested');
   $('#category-override-label').hidden = kind === 'saving';
@@ -446,15 +459,10 @@ $('#category-picker-options').addEventListener('scroll', () => { clearTimeout(wh
 $('#category-picker-form').addEventListener('submit', (event) => {
   event.preventDefault();
   if (categoryPickerEntryId == null) return;
-  const paycheck = store.getPaycheck(selectedId);
-  const entry = store.listEntries(selectedId).find((item) => item.id === categoryPickerEntryId);
   const category = categoryPickerValue;
-  if (!paycheck || !entry || !category) return;
-  store.saveEntry(paycheck.id, categoryOverridePatch(entry, category));
+  if (!moveExpenseToCategory(selectedId, categoryPickerEntryId, category)) return;
   categoryPickerEntryId = null;
   $('#category-picker-dialog').close();
-  $('#category-drop-status').textContent = t('categoryDropDone', { category: categoryName(category) });
-  render();
 });
 $('#activity-list').addEventListener('pointerdown', (event) => {
   const handle = event.target.closest('[data-drag-entry]');
@@ -504,14 +512,7 @@ function finishCategoryDrag(event) {
   $('#category-drop-help').classList.remove('drag-active');
   dragState = null;
   if (!target) return;
-  const category = target.dataset.dropCategory;
-  const paycheck = store.getPaycheck(selectedId);
-  if (!paycheck) return;
-  const entry = store.listEntries(paycheck.id).find((item) => item.id === current.entryId);
-  if (!entry) return;
-  store.saveEntry(paycheck.id, categoryOverridePatch(entry, category));
-  $('#category-drop-status').textContent = t('categoryDropDone', { category: categoryName(category) });
-  render();
+  moveExpenseToCategory(selectedId, current.entryId, target.dataset.dropCategory);
 }
 document.addEventListener('pointerup', finishCategoryDrag);
 document.addEventListener('pointercancel', finishCategoryDrag);

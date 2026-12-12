@@ -48,7 +48,7 @@ test('provides a category spending tab with adjacent totals and chart regions', 
   assert.match(html, /id="category-spending"/);
   assert.match(html, /id="category-spending-content"/);
   assert.match(html, /id="category-spending"[\s\S]*class="panel history-panel"/);
-  assert.match(html, /app\.js\?v=category-scope-v1/);
+  assert.match(html, /app\.js\?v=cleanup-review-v1/);
   assert.match(html, /data-category-scope="all"/);
   assert.match(html, /data-category-scope="selected"/);
 });
@@ -65,4 +65,5 @@ test('includes a mobile long-press category picker dialog', async () => {
   assert.match(html, /id="category-picker-dialog"/);
   assert.match(html, /id="category-picker-options"[^>]*role="listbox"/);
   assert.match(html, /id="category-picker-form"/);
+  assert.doesNotMatch(html, /category-picker-error/);
 });
