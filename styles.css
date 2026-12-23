@@ -45,7 +45,8 @@
   .history-panel{margin-top:16px}
 }
 .category-spending-section{margin:22px 0 30px;scroll-margin-top:24px;min-width:0}
-.category-scope{display:flex;gap:5px;margin:0 0 8px}.category-scope button{border:1px solid var(--line);border-radius:7px;background:#fff;padding:8px 12px;color:#68746d;font:600 11px "DM Sans",sans-serif;cursor:pointer}.category-scope button[aria-pressed="true"]{border-color:#c7dbce;background:#e9f2ec;color:var(--green-dark)}
+.category-scope{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}.category-scope button{border:1px solid var(--line);border-radius:7px;background:#fff;padding:8px 12px;color:#68746d;font:600 11px "DM Sans",sans-serif;cursor:pointer}.category-scope button[aria-pressed="true"]{border-color:#c7dbce;background:#e9f2ec;color:var(--green-dark)}
+.category-period-controls{display:flex;align-items:center;gap:8px;margin:0 0 12px;color:var(--muted);font-size:11px}.category-period-controls[hidden]{display:none}.category-period-controls select{border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--green-dark);font:inherit;padding:8px 12px;max-width:100%}
 .category-spending-note{margin:-4px 0 12px;color:var(--muted);font-size:11px}
 .category-spending-content{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,1fr);gap:18px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 22px}
 .category-spending-list,.category-spending-chart{display:grid;align-content:start;gap:0}

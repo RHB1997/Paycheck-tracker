@@ -1,10 +1,11 @@
+import { categorySpendingEntries, categoryPeriods, currentCategoryPeriod } from './category-periods.js';
 import { inferCategory, CATEGORIES, resolveEntryCategory } from './categories.js';
 import { categoryOverridePatch, entryDescription } from './entries.js';
 import { sortEntries } from './entry-sort.js';
 import { renderPaycheckHistoryChart } from './paycheck-chart.js';
 import { createBackup, isBackupDue, parseBackup } from './backup.js';
 import { getUsdRateSnapshot, convertMinorToUsdMinor, convertRemainingToUsdMinor } from './exchange-rates.js';
-import { translate } from './i18n.js?v=cleanup-review-v1';
+import { translate } from './i18n.js?v=category-period-v1';
 import { defaultFractionDigitsForCurrency, formatDate, formatMoney, formatMoneyInput, parseAmountToMinorUnits, summarize } from './money.js';
 import { LocalStore } from './storage.js';
 
@@ -25,6 +26,7 @@ let categoryPickerEntryId = null;
 let categoryPickerValue = null;
 let entrySort = 'date-desc';
 let categorySpendingScope = 'all';
+const selectedCategoryPeriods = { monthly: null, yearly: null };
 let customCategoryNames = new Map();
 
 function t(key, values) { return translate(language, key, values); }
@@ -140,11 +142,30 @@ function renderPaycheckHistory(paychecks) {
 function renderCategorySpending(paychecks) {
   const totals = new Map();
   const selectedPaycheck = paychecks.find((item) => item.id === selectedId);
-  const sourcePaychecks = categorySpendingScope === 'selected' ? (selectedPaycheck ? [selectedPaycheck] : []) : paychecks;
-  $('#category-spending-note').textContent = t(categorySpendingScope === 'selected' ? 'selectedCategoryNote' : 'overallCategoryNote');
+  const isPeriod = categorySpendingScope === 'monthly' || categorySpendingScope === 'yearly';
+  const periodControls = $('#category-period-controls');
+  const periodSelect = $('#category-period');
+  periodControls.hidden = !isPeriod;
+  let period = null;
+  if (isPeriod) {
+    const monthly = categorySpendingScope === 'monthly';
+    const current = currentCategoryPeriod(categorySpendingScope);
+    const periods = categoryPeriods(paychecks, categorySpendingScope);
+    period = periods.includes(selectedCategoryPeriods[categorySpendingScope])
+      ? selectedCategoryPeriods[categorySpendingScope] : current;
+    const format = new Intl.DateTimeFormat(locale(), {
+      year: 'numeric', ...(monthly ? { month: 'long' } : {}), calendar: 'gregory', timeZone: 'UTC',
+    });
+    const label = (value) => format.format(new Date(`${monthly ? value : value + '-01'}-01T12:00:00Z`));
+    $('#category-period-label').textContent = t(monthly ? 'categoryMonth' : 'categoryYear');
+    periodSelect.replaceChildren(...periods.map((value) => new Option(label(value), value)));
+    periodSelect.value = period;
+    $('#category-spending-note').textContent = t('periodCategoryNote', { period: label(period) });
+  } else {
+    $('#category-spending-note').textContent = t(categorySpendingScope === 'selected' ? 'selectedCategoryNote' : 'overallCategoryNote');
+  }
   document.querySelectorAll('[data-category-scope]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.categoryScope === categorySpendingScope)));
-  for (const paycheck of sourcePaychecks) for (const entry of paycheck.entries ?? []) {
-    if (entry.kind !== 'expense' || !Number.isSafeInteger(entry.usdMinor)) continue;
+  for (const { paycheck, entry } of categorySpendingEntries(paychecks, categorySpendingScope, selectedId, period)) {
     const key = customCategoryNames.has(entry.category)
       ? entry.category : (CATEGORIES.includes(entry.category) ? entry.category : inferCategory(entry.note, 'expense'));
     const current = totals.get(key) ?? { key, name: categoryName(key, entry.note), amount: 0, currencies: new Map() };
@@ -159,7 +180,7 @@ function renderCategorySpending(paychecks) {
   const total = rows.reduce((sum, row) => sum + row.amount, 0);
   const host = $('#category-spending-content');
   if (!rows.length) {
-    host.innerHTML = `<div class="category-spending-empty">${h(categorySpendingScope === 'selected' && !selectedPaycheck ? t('categorySelectPaycheck') : t('categorySpendingEmpty'))}</div>`;
+    host.innerHTML = `<div class="category-spending-empty">${h(categorySpendingScope === 'selected' && !selectedPaycheck ? t('categorySelectPaycheck') : t(isPeriod ? 'periodCategoryEmpty' : 'categorySpendingEmpty'))}</div>`;
     return;
   }
   const max = rows[0].amount || 1;
@@ -453,6 +474,7 @@ $('#paycheck-list').addEventListener('keydown', (event) => {
 $('#activity-list').addEventListener('click', (event) => { const button = event.target.closest('[data-menu]'); if (button) menuFor(button); });
 $('#activity-sort').addEventListener('change', (event) => { entrySort = event.currentTarget.value; render(); });
 document.querySelectorAll('[data-category-scope]').forEach((button) => button.addEventListener('click', () => { categorySpendingScope = button.dataset.categoryScope; renderCategorySpending(store.listPaychecks()); }));
+$('#category-period').addEventListener('change', (event) => { selectedCategoryPeriods[categorySpendingScope] = event.currentTarget.value; renderCategorySpending(store.listPaychecks()); });
 $('#category-picker-options').addEventListener('click', (event) => { const option = event.target.closest('[data-wheel-category]'); if (option) selectWheelCategory(option); });
 let wheelScrollTimer;
 $('#category-picker-options').addEventListener('scroll', () => { clearTimeout(wheelScrollTimer); wheelScrollTimer = setTimeout(syncWheelSelection, 90); });

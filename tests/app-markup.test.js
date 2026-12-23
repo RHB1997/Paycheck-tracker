@@ -48,9 +48,13 @@ test('provides a category spending tab with adjacent totals and chart regions', 
   assert.match(html, /id="category-spending"/);
   assert.match(html, /id="category-spending-content"/);
   assert.match(html, /id="category-spending"[\s\S]*class="panel history-panel"/);
-  assert.match(html, /app\.js\?v=cleanup-review-v1/);
+  assert.match(html, /app\.js\?v=category-period-v1/);
   assert.match(html, /data-category-scope="all"/);
   assert.match(html, /data-category-scope="selected"/);
+  assert.match(html, /data-category-scope="monthly"/);
+  assert.match(html, /data-category-scope="yearly"/);
+  assert.match(html, /<label for="category-period"/);
+  assert.match(html, /<select id="category-period"/);
 });
 
 test('shows separate individual and overall remaining summary values', async () => {

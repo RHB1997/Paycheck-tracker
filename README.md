@@ -27,6 +27,7 @@ npm test
 - Add, edit, and delete expense and savings entries for each paycheck.
 - See paycheck, expense, savings, and remaining balances update immediately.
 - Categorize expenses automatically from descriptions in English or Arabic.
+- Compare spending by category across all paychecks, one selected paycheck, or a calendar month or year by recorded expense date.
 - Save the USD rate and equivalent with each paycheck and entry; earlier records keep their original conversions.
 - Switch between English and Arabic, including a right-to-left Arabic layout.
 - Keep records in the browser's local storage without an account or financial-data server.
